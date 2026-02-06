@@ -1,36 +1,32 @@
 import { Play, Plus, ThumbsUp } from 'lucide-react'
 
-export default function ButtonPanel ({ gameOver, startGame, hit, stand }) {
-  const buttonClass =
-    'btn rounded-pill p-2 m-2 d-flex align-items-center justify-content-center'
-  const iconClass = 'me-1'
-
+export default function ButtonPanel ({
+  gameOver,
+  gamePhase,
+  startGame,
+  hit,
+  stand
+}) {
   return (
-    <div className='d-flex justify-content-between align-items-center'>
-      <button
-        className={`${buttonClass} btn-primary`}
-        style={{ width: '140px' }}
-        onClick={startGame}
-      >
-        <Play className={iconClass} size={24} />
-        {gameOver ? 'Deal' : 'Redeal'}
+    <div className='btn-game-row'>
+      <button className='btn-game btn-game-deal' onClick={startGame}>
+        <Play size={20} />
+        {gamePhase === 'playing' ? 'Redeal' : 'New Hand'}
       </button>
       <button
-        className={`${buttonClass} btn-success`}
-        style={{ width: '140px' }}
+        className='btn-game btn-game-hit'
         onClick={hit}
         disabled={gameOver}
       >
-        <Plus className={iconClass} size={24} />
+        <Plus size={20} />
         Hit
       </button>
       <button
-        className={`${buttonClass} btn-warning text-dark`}
-        style={{ width: '140px' }}
+        className='btn-game btn-game-stand'
         disabled={gameOver}
         onClick={stand}
       >
-        <ThumbsUp className={iconClass} size={24} />
+        <ThumbsUp size={20} />
         Stand
       </button>
     </div>

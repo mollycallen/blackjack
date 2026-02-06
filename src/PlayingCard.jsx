@@ -39,10 +39,9 @@ const PlayingCard = ({
     suit.toLowerCase() === SUITS.HEARTS || suit.toLowerCase() === SUITS.DIAMONDS
 
   const height = `${(parseInt(width) * 4) / 3}px`
-
   const cardDescription = `${faceValue} of ${suit}`
-  const commonStyles =
-    'card-face border border-2 border-dark rounded shadow user-select-none overflow-hidden'
+  const colorClass = isRed ? 'card-red' : 'card-black'
+
   return (
     <div
       className='card-container'
@@ -51,37 +50,26 @@ const PlayingCard = ({
         height: height,
         cursor: 'pointer'
       }}
-      // onClick={() => setFaceUp(prev => !prev)}
       aria-label={cardDescription}
       role='img'
       aria-roledescription='playing card'
     >
       <div className={`card ${faceUp ? '' : 'flipped'}`}>
-        <div className={`card-front ${commonStyles}`}>
-          <div
-            className={`text-start lh-1 ${isRed ? 'text-danger' : 'text-dark'}`}
-          >
+        <div className={`card-front card-face ${colorClass}`}>
+          <div className='card-corner card-corner-top'>
             {faceValue}
             <br />
             {suitEntity}
           </div>
-          <div
-            className={`text-center fs-2 ${
-              isRed ? 'text-danger' : 'text-dark'
-            }`}
-          >
-            {suitEntity}
-          </div>
-          <div
-            className={`text-end lh-1 ${isRed ? 'text-danger' : 'text-dark'}`}
-          >
+          <div className='card-center'>{suitEntity}</div>
+          <div className='card-corner card-corner-bottom'>
             {suitEntity}
             <br />
             {faceValue}
           </div>
         </div>
-        <div className={`card-back ${commonStyles}`} aria-label='Card back'>
-          <div className='display-1'>🂠</div>
+        <div className='card-back card-face' aria-label='Card back'>
+          <div className='card-back-icon'>🂠</div>
         </div>
       </div>
     </div>

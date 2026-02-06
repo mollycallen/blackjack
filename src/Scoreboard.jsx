@@ -4,26 +4,22 @@ const Scoreboard = ({ player1, player2, message = '' }) => {
     const winnerClass = isWinner ? 'winner-pulse' : ''
 
     return (
-      <div className={`text-center p-2 rounded ${winnerClass}`}>
+      <div className={`scoreboard-player ${winnerClass}`}>
         {player.name}: {player.score}
       </div>
     )
   }
 
   return (
-    <>
-      <div>
-        <div className='d-flex justify-content-between align-items-center'>
-          <PlayerScore player={player1} />
-          {message && (
-            <div className='text-center mx-2'>
-              <span className='fs-3'>{message}</span>
-            </div>
-          )}
-          <PlayerScore player={player2} />
+    <div className='scoreboard'>
+      <PlayerScore player={player1} />
+      {message && (
+        <div className='scoreboard-message'>
+          <span>{message}</span>
         </div>
-      </div>
-    </>
+      )}
+      <PlayerScore player={player2} />
+    </div>
   )
 }
 

@@ -4,10 +4,13 @@ import useCardDeck from './useCardDeck'
 import { calculateScore } from './utils'
 import Scoreboard from './Scoreboard'
 import ButtonPanel from './ButtonPanel'
+import BettingPanel from './BettingPanel'
+import BalanceBar from './BalanceBar'
 import './styles/card_game.css'
 
 const INITIAL_DEAL = 2
-const MIN_CARDS_FOR_GAME = 10 // Assuming a maximum of 3 hits each for player and dealer
+const MIN_CARDS_FOR_GAME = 10
+const STARTING_BALANCE = 500
 
 const Blackjack = () => {
   const { dealCards, resetDeck, remainingCards } = useCardDeck()
@@ -18,6 +21,12 @@ const Blackjack = () => {
   const [winner, setWinner] = useState(null)
   const [playerWins, setPlayerWins] = useState(0)
   const [dealerWins, setDealerWins] = useState(0)
+
+  // Betting state
+  const [balance, setBalance] = useState(STARTING_BALANCE)
+  const [currentBet, setCurrentBet] = useState(0)
+  const [gamePhase, setGamePhase] = useState('betting') // betting | playing | ended
+  const [resultMessage, setResultMessage] = useState('')
 
   const playerScore = useMemo(() => calculateScore(playerCards), [playerCards])
   const dealerScore = useMemo(() => calculateScore(dealerCards), [dealerCards])
@@ -36,17 +45,68 @@ const Blackjack = () => {
     }
   }, [])
 
-  const startGame = () => {
+  const isNaturalBlackjack = cards =>
+    cards.length === 2 && calculateScore(cards) === 21
+
+  // Betting helpers
+  const addChip = val => {
+    if (currentBet + val <= balance) setCurrentBet(b => b + val)
+  }
+
+  const clearBet = () => setCurrentBet(0)
+
+  // Start new hand → go to betting phase
+  const startNewHand = () => {
+    if (balance <= 0) {
+      setBalance(STARTING_BALANCE)
+    }
+    setGamePhase('betting')
+    setGameOver(true)
+    setGameStart(false)
+    setWinner(null)
+    setResultMessage('')
+    setCurrentBet(0)
+    setDealerCards([])
+    setPlayerCards([])
+  }
+
+  // Confirm bet and deal cards
+  const confirmBetAndDeal = () => {
+    if (currentBet <= 0) return
+    setBalance(b => b - currentBet)
     if (remainingCards < MIN_CARDS_FOR_GAME) {
-      resetDeck() // Reset the deck only when there are not enough cards
+      resetDeck()
     }
     setGameStart(true)
     setGameOver(false)
+    setGamePhase('playing')
     setWinner(null)
+    setResultMessage('')
+
     const newPlayerCards = dealCards(INITIAL_DEAL)
     setPlayerCards(newPlayerCards)
     const newDealerCards = dealCards(INITIAL_DEAL)
     setDealerCards(newDealerCards)
+
+    // Check for natural blackjack on deal
+    if (calculateScore(newPlayerCards) === 21) {
+      setTimeout(() => {
+        const ds = calculateScore(newDealerCards)
+        setGameOver(true)
+        setGamePhase('ended')
+        if (ds === 21) {
+          setWinner("It's a tie!")
+          setBalance(b => b + currentBet)
+          setResultMessage('Both blackjack — push')
+        } else {
+          const payout = Math.floor(currentBet * 1.5)
+          setWinner('Player wins!')
+          setBalance(b => b + currentBet + payout)
+          setResultMessage(`Blackjack! +$${payout}`)
+          setPlayerWins(prev => prev + 1)
+        }
+      }, 800)
+    }
   }
 
   const hit = () => {
@@ -58,7 +118,7 @@ const Blackjack = () => {
     if (newPlayerScore > 21) {
       setTimeout(() => {
         endGame(newPlayerScore, dealerScore)
-      }, 500) // Delay of .5 second
+      }, 500)
     }
   }
 
@@ -67,7 +127,7 @@ const Blackjack = () => {
     let currentDealerScore = calculateScore(currentDealerCards)
 
     while (currentDealerScore < 17) {
-      await new Promise(resolve => setTimeout(resolve, 500)) // Delay of .5 seconds
+      await new Promise(resolve => setTimeout(resolve, 500))
       const newCards = dealCards(1)
       currentDealerCards = [...currentDealerCards, ...newCards]
       currentDealerScore = calculateScore(currentDealerCards)
@@ -79,32 +139,58 @@ const Blackjack = () => {
 
   const endGame = (finalPlayerScore, finalDealerScore) => {
     setGameOver(true)
-    const winner = determineWinner(finalPlayerScore, finalDealerScore)
-    if (winner === 'Player') {
+    setGamePhase('ended')
+    const result = determineWinner(finalPlayerScore, finalDealerScore)
+
+    if (result === 'Player') {
+      const isNatural = isNaturalBlackjack(playerCards)
+      const payout = isNatural ? Math.floor(currentBet * 1.5) : currentBet
+      setBalance(b => b + currentBet + payout)
       setWinner('Player wins!')
-      setPlayerWins(prevWins => prevWins + 1)
-    } else if (winner === 'Dealer') {
+      setResultMessage(isNatural ? `Blackjack! +$${payout}` : `+$${payout}`)
+      setPlayerWins(prev => prev + 1)
+    } else if (result === 'Dealer') {
       setWinner('Dealer wins!')
-      setDealerWins(prevWins => prevWins + 1)
-    } else if (winner === 'Tie') {
+      setResultMessage(`-$${currentBet}`)
+      setDealerWins(prev => prev + 1)
+    } else if (result === 'Tie') {
       setWinner("It's a tie!")
+      setBalance(b => b + currentBet)
+      setResultMessage('Push — bet returned')
     }
   }
 
   return (
-    <div className='blackjack-container container shadow p-5 rounded '>
-      <div>
-        <Scoreboard
-          player1={{ name: 'Dealer', score: dealerWins }}
-          player2={{ name: 'Player', score: playerWins }}
-          message={winner}
-        />
-      </div>
+    <div className='blackjack-container'>
+      <h2 className='blackjack-title'>♠ Blackjack ♠</h2>
 
-      <div className='text-dark border border-2 border-dark-subtle bg-success-subtle rounded-2 card-deck mb-3 p-3 d-flex justify-content-between'>
-        <div className='d-flex flex-column w-100 align-items-start'>
-          <div className='mb-2'>
-            <div className='fs-6 fw-medium'>
+      <Scoreboard
+        player1={{ name: 'Dealer', score: dealerWins }}
+        player2={{ name: 'Player', score: playerWins }}
+        message={winner}
+      />
+
+      <BalanceBar
+        balance={balance}
+        currentBet={currentBet}
+        gamePhase={gamePhase}
+        resultMessage={resultMessage}
+      />
+
+      {gamePhase === 'betting' && (
+        <BettingPanel
+          balance={balance}
+          currentBet={currentBet}
+          onAddChip={addChip}
+          onClearBet={clearBet}
+          onConfirmBet={confirmBetAndDeal}
+        />
+      )}
+
+      <div className='card-deck-area'>
+        <div className='card-deck-inner'>
+          <div>
+            <div className='hand-label'>
               Dealer: {dealerScore !== 0 && gameOver ? dealerScore : ''}
             </div>
             <Hand
@@ -115,8 +201,8 @@ const Blackjack = () => {
             />
           </div>
 
-          <div className='mt-2'>
-            <div className='fs-6 fw-medium'>
+          <div className='hand-divider'>
+            <div className='hand-label'>
               Player: {playerScore !== 0 ? playerScore : ''}
             </div>
             <Hand
@@ -128,12 +214,23 @@ const Blackjack = () => {
           </div>
         </div>
       </div>
-      <ButtonPanel
-        gameOver={gameOver}
-        startGame={startGame}
-        hit={hit}
-        stand={stand}
-      />
+
+      {gamePhase === 'ended' && balance <= 0 && (
+        <div className='bankrupt-banner'>
+          💸 You're out of chips! Click "New Hand" to reset to $
+          {STARTING_BALANCE}.
+        </div>
+      )}
+
+      {gamePhase !== 'betting' && (
+        <ButtonPanel
+          gameOver={gameOver}
+          gamePhase={gamePhase}
+          startGame={startNewHand}
+          hit={hit}
+          stand={stand}
+        />
+      )}
     </div>
   )
 }

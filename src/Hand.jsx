@@ -11,7 +11,6 @@ const Hand = ({
 
   useEffect(() => {
     if (gameStart) {
-      // Slight delay to ensure the class is applied after the initial render
       const timer = setTimeout(() => setAnimate(true), 50)
       return () => clearTimeout(timer)
     } else {
@@ -20,22 +19,14 @@ const Hand = ({
   }, [gameStart])
 
   return (
-    <div className='hand d-flex m-2' style={{ height: '120px' }}>
-      <style>
-        {`
-          .card-transition {
-            opacity: 0;
-            transition: opacity 1s ease-in;
-          }
-          .card-transition.animate {
-            opacity: 1;
-          }
-        `}
-      </style>
+    <div
+      className='hand'
+      style={{ height: '120px', display: 'flex', margin: '8px 0' }}
+    >
       {(!dealtCards || dealtCards.length === 0) && (
-        <span className='text-dark-subtle fst-italic'>No cards to show.</span>
+        <span className='no-cards-message'>No cards to show.</span>
       )}
-      <div className='d-flex position-relative' style={{ height: '120px' }}>
+      <div className='hand-cards'>
         {dealtCards.map((card, index) => (
           <div
             key={index}
